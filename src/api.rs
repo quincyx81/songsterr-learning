@@ -1,5 +1,5 @@
+use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, ACCEPT_LANGUAGE, UPGRADE_INSECURE_REQUESTS};
 use crate::utils::cookie_jar::fill_from_domain;
-use crate::tab;
 use serde::{Serialize, Deserialize};
 use scraper::{Html, Selector};
 use std::sync::Arc;
@@ -8,23 +8,27 @@ use reqwest::Response;
 use serde_json::Value;
 
 
-pub async fn pull_data_from_cloudfront(href: &str, data_id: u32, client: &mut reqwest::Client) {
+pub async fn pull_data_from_cloudfront(href: &str, data_id: u32, client: &mut reqwest::Client) -> String {
     let [image, revision_id]: [String; 2] = get_cloudfront_url_parts(href, client).await;
     //  println!("https://dqsljvtekg760.cloudfront.net/{}/{}/{}/1.json", &json[0].data_id, revision_id, image);
     let link = format!("https://dqsljvtekg760.cloudfront.net/{}/{}/{}/0.json", data_id, revision_id, image);
     let url = link.parse::<Url>().unwrap();
     let resp = client.get(url).send().await.unwrap();
-    let body = resp.text().await.unwrap();
-    let value: Value = serde_json::from_str(&body).unwrap();
-    let pretty = serde_json::to_string_pretty(&value).unwrap();
-    std::fs::write("playground/current.json", pretty).unwrap();
-    tab::json::load(&body);
+    resp.text().await.unwrap()
 }
 
 pub async fn get_client(url: &str) -> reqwest::Client {
+    let mut headers = HeaderMap::new();
+
+    headers.insert(ACCEPT, HeaderValue::from_static("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"));
+    headers.insert(ACCEPT_LANGUAGE, HeaderValue::from_static("en-US,en;q=0.9"));
+    headers.insert(UPGRADE_INSECURE_REQUESTS, HeaderValue::from_static("1"));
+
     let url = url.parse::<Url>().unwrap();
     let jar = fill_from_domain(&url, &""); 
     reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (X11; Linux x86_64; rv:160.0) Gecko/20100101 Firefox/160.0")
+        .default_headers(headers)
         .cookie_provider(Arc::new(jar))
         .build()
         .unwrap()
@@ -45,6 +49,7 @@ pub async fn get_cloudfront_url_parts(href: &str, client: &mut reqwest::Client) 
 
 async fn parse_song_href_page(resp: Response) -> [String; 2] {
     let page_content = resp.text().await.unwrap();
+    // std::fs::write("playground/song_href.txt", &page_content).unwrap();
     let document = Html::parse_document(&page_content);
     let json_data_selector = Selector::parse("[id='state']").unwrap();
     let json_text = document.select(&json_data_selector)

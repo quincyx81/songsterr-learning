@@ -1,4 +1,5 @@
 use crate::{tab, tab::json::Tab};
+use ratatui::layout::Alignment;
 use ratatui::widgets::{Paragraph, Block, Padding};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::Frame;
@@ -14,6 +15,13 @@ pub fn draw_guitar_tab(frame: &mut Frame, outer: Rect, scroll: &mut u16, tab: &T
     // clamping scroll 
     *scroll = (*scroll).clamp(0, lines.len().saturating_sub(inner.height as usize) as u16);
     render_guitar_tab(frame, lines, inner, outer, block, scroll);
+}
+
+pub fn draw_loading_message(frame: &mut Frame, rect: Rect) {
+    frame.render_widget(
+        Paragraph::new("Loading...").alignment(Alignment::Center).style(Style::new().bold()),
+        rect,
+    );
 }
 
 fn build_guitar_tab(area: Rect, tab: &Tab) -> Vec<Line<'static>> {
