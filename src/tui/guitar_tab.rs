@@ -71,7 +71,7 @@ fn style_row(row: Vec<char>) -> Line<'static> {
 
 fn style_for(c: char) -> Style {
     match c {
-        '─' | '┼' | '├' | '┤' => Style::new().fg(Color::Indexed(247)), // dim lines
+        '─' | '┼' | '├' | '┤' | '█' => Style::new().fg(Color::Indexed(247)), // dim lines
         '0'..='9' => Style::new().add_modifier(Modifier::BOLD),
         _ => Style::new(), // string names
     }

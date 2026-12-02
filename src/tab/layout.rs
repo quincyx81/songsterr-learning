@@ -20,12 +20,32 @@ pub fn build(tab: &Tab) -> Vec<Vec<char>>{
         if let Some(sig) = bar.signature {
             cur_signature = sig;
         }
-        for (row, tab_part) in full_string_tab.iter_mut().zip(build_bar(bar, i == bar_num - 1, cur_signature)) {
+        
+        let is_last = i == bar_num - 1;
+        
+        let full_string_bar;
+        if bar.rest { 
+            full_string_bar = build_rest_bar(is_last);
+        } else {
+            full_string_bar = build_bar(bar, is_last, cur_signature);
+        }
+        for (row, tab_part) in full_string_tab.iter_mut().zip(full_string_bar) {
             row.extend(tab_part);
         }
     }
     full_string_tab
 }
+
+fn build_rest_bar(is_last: bool) -> Vec<Vec<char>> {
+    // rest symbol: █ or ▌ 
+    let mut bar_str = vec![vec!['─'; 12]; 6]; // 8 dashes each string
+    bar_str[2][1] = '█';
+    bar_str[3][1] = '█';
+    for s in bar_str.iter_mut() {
+        s.push(if is_last { '┤' } else { '┼' });
+    }
+    bar_str
+} 
 
 
 fn build_bar(bar: &Bar, is_last: bool, signature: [u8; 2]) -> Vec<Vec<char>> {
@@ -58,15 +78,20 @@ fn build_bar(bar: &Bar, is_last: bool, signature: [u8; 2]) -> Vec<Vec<char>> {
 
     for beat in beats {    
         let beat_index = PREFIX + cursor_ticks * CHARS_PER_TICK;
-
-        for note in &beat.notes {
-            let Some(fret) = note.fret else { continue };
-            let Some(string) = note.string else { continue };
-            
-            let fret_str = fret.to_string();
-            bar_str[string as usize].splice(beat_index..beat_index + fret_str.len(), fret_str.chars());
+        
+        if beat.rest {
+            bar_str[2][beat_index] = '█';
+            bar_str[3][beat_index] = '█';
         }
-
+        else {
+            for note in &beat.notes {
+                let Some(fret) = note.fret else { continue };
+                let Some(string) = note.string else { continue };
+                
+                let fret_str = fret.to_string();
+                bar_str[string as usize].splice(beat_index..beat_index + fret_str.len(), fret_str.chars());
+            }
+        }
         cursor_ticks += ticks(beat.duration, biggest_den);
     }
 
